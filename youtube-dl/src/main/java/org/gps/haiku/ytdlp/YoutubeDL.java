@@ -33,11 +33,11 @@ public class YoutubeDL {
     private static final Logger LOGGER = LogManager.getLogger(YoutubeDL.class);
 
     public static YoutubeDLResult fetchBest(String youtubeDlExecutable, String additionalArgs, String input) throws IOException, InterruptedException, YoutubeDLException {
-        return fetchURL(youtubeDlExecutable, additionalArgs, "best", input);
+        return fetchURL(youtubeDlExecutable, additionalArgs, "bestvideo+bestaudio/best", input);
     }
 
     public static void fetchPlaylist(String youtubeDlExecutable, String additionalArgs, String input, YoutubeDLResultEventListener... observers) throws InterruptedException, YoutubeDLException, IOException {
-        String[] command = buildRetrievalCommand(youtubeDlExecutable, additionalArgs, "best", input);
+        String[] command = buildRetrievalCommand(youtubeDlExecutable, additionalArgs, "bestvideo+bestaudio/best", input);
         YoutubeDLProcessor youtubeDLProcessor = new YoutubeDLProcessor(command);
         if(observers != null && observers.length > 0) {
             for(YoutubeDLResultEventListener observer : observers) {
@@ -49,7 +49,7 @@ public class YoutubeDL {
     }
 
     public static AsyncProcess fetchPlaylistAsync(String youtubeDlExecutable, String additionalArgs, String input, YoutubeDLResultEventListener... observers) throws InterruptedException, YoutubeDLException, IOException {
-        String[] command = buildRetrievalCommand(youtubeDlExecutable, additionalArgs, "best", input);
+        String[] command = buildRetrievalCommand(youtubeDlExecutable, additionalArgs, "bestvideo+bestaudio/best", input);
         YoutubeDLProcessor youtubeDLProcessor = new YoutubeDLProcessor(command);
         if(observers != null && observers.length > 0) {
             for(YoutubeDLResultEventListener observer : observers) {
@@ -97,7 +97,7 @@ public class YoutubeDL {
 
     public static AsyncProcess fetchBestAsyncProcess(String youtubeDlExecutable, String additionalArgs, String input,
                                                      List<AsyncTaskListener> asyncTaskListenerList) throws IOException {
-        String[] retrievalCommand = buildRetrievalCommand(youtubeDlExecutable, additionalArgs, "best", input);
+        String[] retrievalCommand = buildRetrievalCommand(youtubeDlExecutable, additionalArgs, "bestvideo+bestaudio/best", input);
         AsyncProcess asyncProcess = new AsyncProcessImpl(retrievalCommand);
         asyncProcess.registerListeners(asyncTaskListenerList);
         return asyncProcess;
