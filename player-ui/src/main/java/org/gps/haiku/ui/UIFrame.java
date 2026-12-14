@@ -555,9 +555,28 @@ public class UIFrame extends JFrame {
         uiMenuBar.getUpdatesMenuItem().addActionListener(e -> {
             YoutubeDLUpdater youtubeDLUpdater = new YoutubeDLUpdater();
             try {
+                String assetName;
+                if (OSInfo.isOSMac()) {
+                    assetName = PropertyManager.getProperty("youtube-dl.repository.asset.name.macos");
+                } else if (OSInfo.isOSLinux()) {
+                    if (OSInfo.isArchArm64()) {
+                        assetName = PropertyManager.getProperty("youtube-dl.repository.asset.name.linux.aarch64");
+                    } else {
+                        assetName = PropertyManager.getProperty("youtube-dl.repository.asset.name.linux");
+                    }
+                } else if (OSInfo.isOSWin()) {
+                    if (OSInfo.isArchArm64()) {
+                        assetName = PropertyManager.getProperty("youtube-dl.repository.asset.name.win.arm64");
+                    } else {
+                        assetName = PropertyManager.getProperty("youtube-dl.repository.asset.name.win");
+                    }
+                } else {
+                    assetName = PropertyManager.getProperty("youtube-dl.repository.asset.name.linux");
+                }
+
                 InterruptableAsyncTask<Void, UpdateResult> asyncProcess = youtubeDLUpdater.update(YoutubeDLUtils.fetchYoutubeDLExecutable(),
                         PropertyManager.getProperty("youtube-dl.repository"),
-                        PropertyManager.getProperty("youtube-dl.repository.asset.name"),
+                        assetName,
                         PropertyManager.getProperty("youtube-dl.repository.supported.checksum.names"));
 
                 if(asyncProcess == null) {

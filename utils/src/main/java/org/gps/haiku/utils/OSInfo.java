@@ -53,6 +53,16 @@ public class OSInfo {
 		return !isArch64();
 	}
 
+	/**
+	 * Checks if the System is ARM64 architecture.
+	 *
+	 * @return boolean
+	 */
+	public static boolean isArchArm64() {
+		return containsIgnoreCase(System.getProperty(OS_ARCH), "aarch64") ||
+				containsIgnoreCase(System.getProperty(OS_ARCH), "arm64");
+	}
+
 	public static String getOsPrefix() {
 		if (isOSMac()) {
 			return "mac";
@@ -61,6 +71,18 @@ public class OSInfo {
 			return "win";
 		}
 		return "nix";
+	}
+
+	/**
+	 * Gets the architecture suffix for asset naming.
+	 *
+	 * @return architecture suffix (e.g., "_aarch64" for ARM64 Linux, empty for x86_64)
+	 */
+	public static String getArchSuffix() {
+		if (isOSLinux() && isArchArm64()) {
+			return "_aarch64";
+		}
+		return "";
 	}
 
 	public static boolean containsIgnoreCase(String string, String searchString) {
