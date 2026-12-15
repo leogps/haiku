@@ -20,6 +20,7 @@ import org.gps.haiku.ui.exceptions.TaskExecutionException;
 import org.gps.haiku.ui.splash.SplashAnimator;
 import org.gps.haiku.vlcj.VLCJUtils;
 import org.gps.haiku.vlcj.player.HaikuPlayer;
+import org.gps.haiku.vlcj.player.PlayerControlPanel;
 import org.gps.haiku.vlcj.player.events.MediaPlayerEventListener;
 import org.gps.haiku.vlcj.player.impl.HaikuPlayerImpl;
 import org.gps.haiku.vlcj.player.playlist.PlaylistItem;
@@ -36,7 +37,9 @@ import java.lang.reflect.Method;
 import java.sql.SQLException;
 import java.util.*;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.logging.Level;
+import java.util.stream.Stream;
 
 /**
  * Created by leogps on 10/4/14.
@@ -62,6 +65,8 @@ public class Haiku {
     private static boolean vlcjInitSucceeded = false;
 
     private static HaikuPlayer haikuPlayer;
+    private static final List<HaikuPlayer> players = new CopyOnWriteArrayList<>();
+    private static PlayerControlPanel mainPlayerControlPanel;
     private static final AppConfiguration appConfiguration = new AppConfiguration();
 
     private static final DbManager DB_MANAGER = DbManagerImpl.getInstance();
@@ -175,7 +180,11 @@ public class Haiku {
                 uiFrame.setDropTarget(new UIDropTarget() {
                     @Override
                     public void onFilesDroppedEvent(List<File> fileList, DropTargetDropEvent dropTargetDropEvent) {
-                        getPlayer().playFiles(fileList);
+                        if (fileList.size() == 1) {
+                            playFile(fileList.get(0), uiFrame);
+                        } else {
+                            getPlayer().playFiles(fileList);
+                        }
                     }
 
                     @Override
@@ -202,6 +211,8 @@ public class Haiku {
                     splashAnimator.renderSplashFrame(35, "Initializing Media Player...");
                     try {
                         haikuPlayer = new HaikuPlayerImpl(uiFrame.getPlayerControlPanel());
+                        mainPlayerControlPanel = uiFrame.getPlayerControlPanel();
+                        players.add(haikuPlayer);
 
                         splashAnimator.renderSplashFrame(40, "Registering Media Player Event Listeners...");
                         controller.registerPlayerEventListener();
@@ -209,6 +220,7 @@ public class Haiku {
                         haikuPlayer.addMediaPlayerListener(new MediaPlayerEventListener() {
                             @Override
                             public void playing(HaikuPlayer player, final PlaylistItem currentTrack) {
+                                refreshMainPlaybackState();
                                 uiFrame.getNowPlayingPanel().getTrackNameLabel().setText(currentTrack.getName());
                                 uiFrame.getNowPlayingPanel().getTrackNameLabel().setToolTipText(currentTrack.getName());
 
@@ -228,17 +240,18 @@ public class Haiku {
 
                             @Override
                             public void paused(HaikuPlayer player, String location) {
-
+                                refreshMainPlaybackState();
                             }
 
                             @Override
                             public void stopped(HaikuPlayer player, String location) {
-
+                                refreshMainPlaybackState();
                             }
 
                             @Override
                             public void finished(HaikuPlayer player, String location) {
                                 LOGGER.debug("Play finished");
+                                refreshMainPlaybackState();
 
                             }
 
@@ -350,51 +363,94 @@ public class Haiku {
         return new ConfigPropertyDao(DbManagerImpl.getInstance().getConnection());
     }
 
-    private static Integer retrieveFontSize() {
-        if(!DB_MANAGER.isInitiated()) {
-            return null;
-        }
-        try {
-            ConfigPropertyDao configPropertyDao = new ConfigPropertyDao(DB_MANAGER.getConnection());
-            ConfigProperty configProperty = configPropertyDao.findByKey("font_size");
-            if(configProperty == null) {
-                LOGGER.debug("Font size property not found.");
-                return null;
-            }
-
-            try {
-                return Integer.parseInt(configProperty.getValue());
-            } catch (NumberFormatException e) {
-                LOGGER.error("font_size is not valid.", e);
-            }
-        } catch (Exception ex) {
-            LOGGER.debug("Could not retrieve font_size", ex);
-        }
-        return null;
-    }
-
-    public static void setDefaultSize(int size) {
-        Set<Object> keySet = UIManager.getLookAndFeelDefaults().keySet();
-        Object[] keys = keySet.toArray(new Object[0]);
-
-        for (Object key : keys) {
-
-            if (key != null && key.toString().toLowerCase().contains("font")) {
-
-                LOGGER.info("Updating font: " + key);
-                Font font = UIManager.getDefaults().getFont(key);
-                if (font != null) {
-                    font = font.deriveFont((float)size);
-                    UIManager.put(key, font);
-                }
-
-            }
-
-        }
-
-    }
-
     public static HaikuPlayer getPlayer() {
         return haikuPlayer;
+    }
+
+    public static void playFile(File file, Component owner) {
+        if (file == null || haikuPlayer == null) {
+            return;
+        }
+        if (!isVideoFile(file)) {
+            haikuPlayer.play(file);
+            return;
+        }
+        boolean hasCurrentMedia = players.stream().anyMatch(HaikuPlayer::hasCurrentTrack);
+        if (!hasCurrentMedia) {
+            haikuPlayer.play(file);
+            return;
+        }
+        int choice = JOptionPane.showConfirmDialog(owner,
+                "Play this video in a separate window at the same time?",
+                "Play in Separate Window", JOptionPane.YES_NO_OPTION);
+        if (choice != JOptionPane.YES_OPTION) {
+            haikuPlayer.play(file);
+            return;
+        }
+
+        HaikuPlayer player = newHaikuPlayer();
+        players.add(player);
+        // The video frame owns this player's controls. The panel is retained
+        // only for the player's internal seek and progress state.
+        player.play(file);
+    }
+
+    private static HaikuPlayer newHaikuPlayer() {
+        HaikuPlayer player = newHaikuPlayerWithControls();
+        player.addMediaPlayerListener(new MediaPlayerEventListener() {
+            public void playing(HaikuPlayer p, PlaylistItem track) {
+                refreshMainPlaybackState();
+            }
+            public void paused(HaikuPlayer p, String location) {
+                refreshMainPlaybackState();
+            }
+            public void stopped(HaikuPlayer p, String location) {
+                refreshMainPlaybackState();
+            }
+            public void finished(HaikuPlayer p, String location) {
+                refreshMainPlaybackState();
+            }
+            public void onPlayProgressed() { }
+        });
+        return player;
+    }
+
+    private static HaikuPlayer newHaikuPlayerWithControls() {
+        PlayerControlPanel controls = new PlayerControlPanel();
+        HaikuPlayer player = new HaikuPlayerImpl(controls);
+        player.registerPlayerControlEventListener(new org.gps.haiku.vlcj.player.events.PlayerControlEventListener() {
+            public void playClicked() { player.togglePlayback(); }
+            public void forwardClicked() { player.next(); }
+            public void previousClicked() { player.previous(); }
+            public void nowPlayingListToggled() { player.toggleNowPlayingList(); }
+        });
+        return player;
+    }
+
+    private static boolean isVideoFile(File file) {
+        String name = file.getName().toLowerCase(Locale.ROOT);
+        return Stream.of(".avi", ".mkv", ".mov", ".mp4", ".m4v", ".mpeg", ".mpg",
+                ".webm", ".wmv", ".flv", ".3gp", ".ts", ".m2ts").anyMatch(name::endsWith);
+    }
+
+    public static void toggleAllPlayers() {
+        boolean anyPlaying = players.stream().anyMatch(HaikuPlayer::isPlaying);
+        for (HaikuPlayer player : players) {
+            if (anyPlaying) player.pause(); else player.togglePlayback();
+        }
+        refreshMainPlaybackState();
+    }
+
+    private static void refreshMainPlaybackState() {
+        if (mainPlayerControlPanel == null) {
+            return;
+        }
+        SwingUtilities.invokeLater(() -> {
+            if (players.stream().anyMatch(HaikuPlayer::isPlaying)) {
+                mainPlayerControlPanel.setPlaying();
+            } else {
+                mainPlayerControlPanel.setPaused();
+            }
+        });
     }
 }

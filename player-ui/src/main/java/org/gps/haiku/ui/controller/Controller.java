@@ -26,14 +26,11 @@ public class Controller {
     private static final Logger LOGGER = LogManager.getLogger(Controller.class);
     private final UIFrame uiFrame;
 
-    private PlayerControlEventListener listener;
-
     public Controller(final UIFrame uiFrame) throws TaskExecutionException {
         this.uiFrame = uiFrame;
     }
 
     public void search(String searchQuery) throws TaskExecutionException {
-        //TODO
     }
 
     /**
@@ -41,7 +38,6 @@ public class Controller {
      * After UI init is complete, control is transferred to this method toe
      * further initialize content such as reading the library file.
      *
-     * @throws TaskExecutionException
      */
     public void takeControl() throws TaskExecutionException, IOException {
     }
@@ -56,11 +52,7 @@ public class Controller {
 
             @Override
             public void playClicked() {
-                if(!getPlayer().isPlaying()){
-                    // TODO.
-                } else {
-                    getPlayer().pause();
-                }
+                Haiku.toggleAllPlayers();
             }
 
             @Override
@@ -82,7 +74,11 @@ public class Controller {
         getPlayer().registerDragAndDropEventListener(new PlayerMediaFilesDroppedEventListener() {
             @Override
             public void onFilesDroppedEvent(List<File> fileList, DropTargetDropEvent dropTargetDropEvent) {
-                getPlayer().playFiles(fileList);
+                if (fileList.size() == 1) {
+                    Haiku.playFile(fileList.get(0), uiFrame);
+                } else {
+                    getPlayer().playFiles(fileList);
+                }
             }
 
             @Override
@@ -93,7 +89,11 @@ public class Controller {
     }
 
     public void handleFileOpenRequest() {
-        getPlayer().handleFileOpenEvent();
+        JFileChooser chooser = new JFileChooser();
+        chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+        if (chooser.showOpenDialog(uiFrame) == JFileChooser.APPROVE_OPTION) {
+            Haiku.playFile(chooser.getSelectedFile(), uiFrame);
+        }
     }
 
     public void handleNetworkFileOpenRequest() {

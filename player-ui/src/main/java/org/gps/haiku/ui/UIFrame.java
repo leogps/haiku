@@ -913,7 +913,7 @@ public class UIFrame extends JFrame {
         fileBrowserTree.registerFileBrowserTreeEventListener(fileNode -> {
             File file = fileNode.getFile();
             if(!file.isDirectory()) {
-                Haiku.getPlayer().play(file);
+                Haiku.playFile(file, this);
             }
         });
     }

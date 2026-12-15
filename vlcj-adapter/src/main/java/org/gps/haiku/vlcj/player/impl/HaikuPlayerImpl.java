@@ -59,14 +59,14 @@ public class HaikuPlayerImpl implements HaikuPlayer {
     /**
      * Helps in playing a fixed number of tracks at a single point of time.
      */
-    private static CountDownLatch playSignal = new CountDownLatch(0);
+    private CountDownLatch playSignal = new CountDownLatch(0);
 
     private static final Logger LOGGER = LogManager.getLogger(HaikuPlayerImpl.class);
 
     /**
      * To publish this MediaPlayer's events.
      */
-    private static final List<MediaPlayerEventListener> EVENT_LISTENERS = new ArrayList<>();
+    private final List<MediaPlayerEventListener> eventListeners = new CopyOnWriteArrayList<>();
 
     /**
      * Player control panel on the main window.
@@ -138,14 +138,14 @@ public class HaikuPlayerImpl implements HaikuPlayer {
     /**
      * Seek Event listener, that listens to seeking on both player control panel and video control panel.
      */
-    private static SeekEventListener seekEventListener;
+    private SeekEventListener seekEventListener;
 
     /**
      * Progress handler for the track that is being played.
      */
-    private static PlayProgressHandler playProgressHandler;
+    private PlayProgressHandler playProgressHandler;
 
-    private static float startFrom = 0;
+    private float startFrom = 0;
 
     private final AtomicBoolean manualVolumeChange = new AtomicBoolean(false);
 
@@ -186,11 +186,6 @@ public class HaikuPlayerImpl implements HaikuPlayer {
             mediaPlayer.events().addMediaPlayerEventListener(mediaPlayerEventAdapter);
         }
 
-
-        //TODO: get correct players position.
-        // Subtitles disabled, enabling subtitles.
-        // Subtitles enabled, disabling subtitles.
-        // Seeking one seekbar will seek the rest of them.
         UserCommandEventListener userCommandEventListener = new UserCommandEventListener() {
             @Override
             public void onFullScreenToggleCommand() {
@@ -199,7 +194,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
 
             @Override
             public void onPlayToggleCommand() {
-                pause();
+                togglePlayback();
             }
 
             @Override
@@ -251,7 +246,6 @@ public class HaikuPlayerImpl implements HaikuPlayer {
 
             @Override
             public void onAttentionRequested() {
-                //TODO: get correct players position.
                 if (getPlayer() == VLCJ_VIDEO_PLAYER.getPlayer()) {
                     VLCJVideoPlayer videoPlayer = ((VLCJVideoPlayer) VLCJ_VIDEO_PLAYER);
                     videoPlayer.showSlider();
@@ -334,8 +328,8 @@ public class HaikuPlayerImpl implements HaikuPlayer {
             }
         };
 
-        //TODO: Is this alright? need new command listener for each?
-        VideoPlayerKeyListener videoPlayerKeyListener = new VideoPlayerKeyListener(((VLCJVideoPlayer) VLCJ_VIDEO_PLAYER).getVideoPlayerFrame());
+        VideoPlayerKeyListener videoPlayerKeyListener = new VideoPlayerKeyListener(((VLCJVideoPlayer) VLCJ_VIDEO_PLAYER)
+                .getVideoPlayerFrame());
         videoPlayerKeyListener.addUserCommandEventListener(userCommandEventListener);
         VLCJ_VIDEO_PLAYER.attachCommandListener(videoPlayerKeyListener);
 
@@ -405,7 +399,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
             if(trackInfo != null) {
                 String language = trackInfo.language();
                 if(language != null) {
-                    LOGGER.debug("Subtitle embedded in track: " + language);
+                    LOGGER.debug("Subtitle embedded in track: {}", language);
                     return index;
                 }
             }
@@ -507,7 +501,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
         playerControlPanel.getVolumeSlider().addChangeListener(ce -> {
             if(!manualVolumeChange.get()) {
                 int volume = playerControlPanel.getVolumeSlider().getValue();
-                LOGGER.debug("Volume changed to: " + volume);
+                LOGGER.debug("Volume changed to: {}", volume);
                 setVolume(volume);
                 manualVolumeChange.set(true);
                 volumeSlider.setValue(volume);
@@ -520,7 +514,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
         volumeSlider.addChangeListener(changeEvent -> {
             if (!manualVolumeChange.get()) {
                 int volume = volumeSlider.getValue();
-                LOGGER.debug("Volume changed to: " + volume);
+                LOGGER.debug("Volume changed to: {}", volume);
                 setVolume(volume);
                 manualVolumeChange.set(true);
                 playerControlPanel.getVolumeSlider().setValue(volume);
@@ -533,7 +527,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
         fullScreenVolumeSlider.addChangeListener(changeEvent -> {
             if(!manualVolumeChange.get()) {
                 int volume = fullScreenVolumeSlider.getValue();
-                LOGGER.debug("Volume changed to: " + volume);
+                LOGGER.debug("Volume changed to: {}", volume);
                 setVolume(volume);
                 manualVolumeChange.set(true);
                 playerControlPanel.getVolumeSlider().setValue(volume);
@@ -546,7 +540,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
         fxFrameVolumeSlider.addChangeListener(changeEvent -> {
             if(!manualVolumeChange.get()) {
                 int volume = fxFrameVolumeSlider.getValue();
-                LOGGER.debug("Volume changed to: " + volume);
+                LOGGER.debug("Volume changed to: {}", volume);
                 setVolume(volume);
                 manualVolumeChange.set(true);
                 playerControlPanel.getVolumeSlider().setValue(volume);
@@ -576,7 +570,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
         }
 
         private void reportPlayCompletion() {
-            for(MediaPlayerEventListener eventListener : EVENT_LISTENERS) {
+            for(MediaPlayerEventListener eventListener : eventListeners) {
                 eventListener.finished(instance, getNowPlayingUrl());
             }
             playSignal.countDown();
@@ -612,7 +606,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
         @Override
         public void buffering(MediaPlayer mediaPlayer, float newCache) {
             super.buffering(mediaPlayer, newCache);
-            LOGGER.debug("Buffering percentage: " + newCache);
+            LOGGER.debug("Buffering percentage: {}", newCache);
             for(VLCJPlayer vlcjPlayer : VLCJ_PLAYERS) {
                 vlcjPlayer.setBufferingValue(newCache);
             }
@@ -620,18 +614,14 @@ public class HaikuPlayerImpl implements HaikuPlayer {
 
         @Override
         public void playing(MediaPlayer mediaPlayer) {
-            for(MediaPlayerEventListener eventListener : EVENT_LISTENERS) {
+            for(MediaPlayerEventListener eventListener : eventListeners) {
                 eventListener.playing(instance, currentTrack);
             }
 
-            LOGGER.debug("Currently playing: " + getPlayer().media().info().mrl());
+            LOGGER.debug("Currently playing: {}", getPlayer().media().info().mrl());
             super.playing(mediaPlayer);
             VLCJ_AUDIO_PLAYER.setPlaying();
             VLCJ_VIDEO_PLAYER.setPlaying();
-
-            if(!playlistFrame.isVisible()) {
-                playlistFrame.setVisible(true);
-            }
 
             registerPlayProgressHandler(mediaPlayer);
             registerNewSeekEventListeners();
@@ -640,7 +630,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
         @Override
         public void paused(MediaPlayer mediaPlayer) {
             LOGGER.info("Paused.");
-            for(MediaPlayerEventListener eventListener : EVENT_LISTENERS) {
+            for(MediaPlayerEventListener eventListener : eventListeners) {
                 eventListener.paused(instance, getNowPlayingUrl());
             }
 
@@ -683,7 +673,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
         }
 
         //resetIteratorPos();
-        LOGGER.debug("Playable item available? " + listTraverser.hasNext());
+        LOGGER.debug("Playable item available? {}", listTraverser.hasNext());
         if(listTraverser.hasNext()){
             currentTrack = listTraverser.next();
             log(currentTrack);
@@ -802,7 +792,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
             } else {
                 if (watchURLProcessed && skipVideo != null
                         && Objects.equals(youtubeDLResult.getId(), skipVideo.getId())) {
-                    LOGGER.debug(String.format("Skipping youtube video from adding to playlist: %s", youtubeVideo));
+                    LOGGER.debug("Skipping youtube video from adding to playlist: {}", youtubeVideo);
                     return;
                 }
                 // Adding to now playing list.
@@ -813,7 +803,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
                 PlaylistItem<YoutubeVideo> playlistItem = new ProcessedPlaylistItem<>(playlist.size(), retrievedTitle, retrievedTitle, retrievedFilename,
                         retrievedUrl, true, youtubeVideo);
                 addTrack(playlistItem);
-                LOGGER.debug(String.format("Added %s to playlist at position %s", retrievedFilename, playlist.size()));
+                LOGGER.debug("Added {} to playlist at position {}", retrievedFilename, playlist.size());
             }
         };
     }
@@ -943,7 +933,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
     }
 
     private void playFrom(float time) {
-        LOGGER.debug("Playing from: " + time);
+        LOGGER.debug("Playing from: {}", time);
         startFrom = time;
         new Thread(this).start();
     }
@@ -1004,7 +994,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
             handleExpiredYoutubeVideo();
             if (this.currentTrack != null && this.currentTrack.getLocation() != null) {
 
-                LOGGER.debug("Signal count" + playSignal.getCount());
+                LOGGER.debug("Signal count{}", playSignal.getCount());
 
                 boolean togglingFullscreen = isTogglingFullscreen.getAndSet(false);
                 if(togglingFullscreen) {
@@ -1042,24 +1032,18 @@ public class HaikuPlayerImpl implements HaikuPlayer {
                     }
 
                     try {
-//                        mediaPlayer.subitems().controls().play();
-//                        if(togglingFullscreen) {
-//                            LOGGER.debug("Playing already loaded media: " + this.currentTrack.getLocation());
-//                            mediaPlayer.subitems().controls().play();
-//                        } else {
                             LOGGER.debug("Loading and playing new media...");
-                            //TODO: Make options dynamic from UI.
                             String[] options = loadMediaPlayerOptions();
-                            LOGGER.debug("Media Player Options loaded: " + StringUtils.join(options, " "));
+                        LOGGER.debug("Media Player Options loaded: {}", StringUtils.join(options, " "));
                             mediaPlayer.media().play(this.currentTrack.getLocation(), options);
 
-                            LOGGER.info("Starting media: " + this.currentTrack.getLocation());
+                        LOGGER.info("Starting media: {}", this.currentTrack.getLocation());
                             mediaPlayer.media().start(this.currentTrack.getLocation(), options);
 
 //                        }
 
                         if (startFrom != 0) {
-                            LOGGER.debug("Setting media position to: " + startFrom);
+                            LOGGER.debug("Setting media position to: {}", startFrom);
                             mediaPlayer.controls().setPosition(startFrom);
                             startFrom = 0;
                         }
@@ -1079,7 +1063,6 @@ public class HaikuPlayerImpl implements HaikuPlayer {
 
             } else {
                 playerControlPanel.setPaused();
-                //TODO: Do same for v players.
             }
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(null, "Could not play the file. Error: " + ex, "Error Occurred!", JOptionPane.ERROR_MESSAGE);
@@ -1293,7 +1276,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
     }
 
     public void addMediaPlayerListener(final MediaPlayerEventListener listener) {
-        EVENT_LISTENERS.add(listener);
+        eventListeners.add(listener);
     }
 
     public TraversableLinkedList<PlaylistItem> getPlaylist() {
@@ -1301,7 +1284,30 @@ public class HaikuPlayerImpl implements HaikuPlayer {
     }
 
     public boolean isPlaying() {
-        return playSignal.getCount() > 0;
+        for (MediaPlayer mediaPlayer : getAllPlayers()) {
+            if (mediaPlayer.status().isPlaying()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    public boolean hasCurrentTrack() {
+        return currentTrack != null;
+    }
+
+    @Override
+    public void togglePlayback() {
+        if (isPlaying()) {
+            pause();
+            return;
+        }
+        for (MediaPlayer mediaPlayer : getAllPlayers()) {
+            if (mediaPlayer.media().isValid()) {
+                mediaPlayer.controls().play();
+            }
+        }
     }
 
     public JPanel getPlayerControlPanel() {
@@ -1398,7 +1404,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
     private void updateSeekPositions(MediaPlayer mediaPlayer, VLCJPlayer[] vlcjPlayers) {
         long mediaLength = mediaPlayer.status().length();
         int seekPosition = (int) (mediaPlayer.status().position() * 100);
-        LOGGER.debug("Seeking: " + seekPosition);
+        LOGGER.debug("Seeking: {}", seekPosition);
 
         SeekInfo seekInfo = new SeekInfo(mediaPlayer.status().time(), mediaLength, seekPosition);
 
@@ -1408,7 +1414,6 @@ public class HaikuPlayerImpl implements HaikuPlayer {
     }
 
     public boolean isCurrentTrack(long trackId) {
-        // TODO: Handle Long.MAX_VALUE.
         if(isPlaying() && currentTrack != null) {
             return currentTrack.getTrackId() == trackId;
         }

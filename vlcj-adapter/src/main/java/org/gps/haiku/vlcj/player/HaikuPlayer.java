@@ -47,6 +47,10 @@ public interface HaikuPlayer extends Runnable {
 
     boolean isPlaying();
 
+    boolean hasCurrentTrack();
+
+    void togglePlayback();
+
     void addMediaPlayerListener(final MediaPlayerEventListener listener);
 
     JPanel getPlayerControlPanel();
