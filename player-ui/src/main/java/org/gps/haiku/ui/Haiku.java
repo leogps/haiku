@@ -14,7 +14,9 @@ import org.gps.haiku.utils.JavaVersionUtils;
 import org.gps.haiku.utils.PropertyManager;
 import org.gps.haiku.utils.log.LogUtils;
 import org.gps.haiku.utils.ui.ApplicationExitHandler;
+import org.gps.haiku.utils.ssl.HttpClientUtils;
 import org.gps.haiku.vlcj.player.events.UIDropTarget;
+import org.gps.haiku.vlcj.player.events.handler.NetworkFileOpenEventHandler;
 import org.gps.haiku.ui.events.UIFrameEventListener;
 import org.gps.haiku.ui.exceptions.TaskExecutionException;
 import org.gps.haiku.ui.splash.SplashAnimator;
@@ -33,6 +35,7 @@ import java.awt.*;
 import java.awt.dnd.DropTargetDropEvent;
 import java.io.File;
 import java.io.IOException;
+import java.net.URL;
 import java.lang.reflect.Method;
 import java.sql.SQLException;
 import java.util.*;
@@ -211,6 +214,7 @@ public class Haiku {
                     splashAnimator.renderSplashFrame(35, "Initializing Media Player...");
                     try {
                         haikuPlayer = new HaikuPlayerImpl(uiFrame.getPlayerControlPanel());
+                        haikuPlayer.setNetworkFileOpenRequestHandler(() -> handleNetworkFileOpenRequest(uiFrame));
                         mainPlayerControlPanel = uiFrame.getPlayerControlPanel();
                         players.add(haikuPlayer);
 
@@ -431,6 +435,35 @@ public class Haiku {
         String name = file.getName().toLowerCase(Locale.ROOT);
         return Stream.of(".avi", ".mkv", ".mov", ".mp4", ".m4v", ".mpeg", ".mpg",
                 ".webm", ".wmv", ".flv", ".3gp", ".ts", ".m2ts").anyMatch(name::endsWith);
+    }
+
+    public static void handleNetworkFileOpenRequest(Component owner) {
+        String location = HttpClientUtils.tryParse(new NetworkFileOpenEventHandler().handle());
+        if (location == null) {
+            return;
+        }
+        try {
+            URL url = new URL(location);
+            boolean hasCurrentMedia = players.stream().anyMatch(HaikuPlayer::hasCurrentTrack);
+            if (!hasCurrentMedia) {
+                haikuPlayer.play(url);
+                return;
+            }
+            int choice = JOptionPane.showConfirmDialog(owner,
+                    "Play this stream in a separate window at the same time?",
+                    "Play in Separate Window", JOptionPane.YES_NO_OPTION);
+            if (choice == JOptionPane.YES_OPTION) {
+                HaikuPlayer player = newHaikuPlayer();
+                players.add(player);
+                player.play(url);
+            } else {
+                haikuPlayer.play(url);
+            }
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(owner,
+                    "Could not play the network stream. Error details: " + ex.getLocalizedMessage(),
+                    "Error Occurred!", JOptionPane.ERROR_MESSAGE);
+        }
     }
 
     public static void toggleAllPlayers() {

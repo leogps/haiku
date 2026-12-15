@@ -97,6 +97,6 @@ public class Controller {
     }
 
     public void handleNetworkFileOpenRequest() {
-            getPlayer().handleNetworkFileOpenEvent();
+        Haiku.handleNetworkFileOpenRequest(uiFrame);
     }
 }

@@ -73,6 +73,8 @@ public class HaikuPlayerImpl implements HaikuPlayer {
      */
     private final PlayerControlPanel playerControlPanel;
 
+    private volatile Runnable networkFileOpenRequestHandler;
+
     /**
      * Holds currently playing track.
      */
@@ -259,7 +261,12 @@ public class HaikuPlayerImpl implements HaikuPlayer {
 
             @Override
             public void onNetworkFileOpenCommand() {
-                handleNetworkFileOpenEvent();
+                Runnable handler = networkFileOpenRequestHandler;
+                if (handler != null) {
+                    handler.run();
+                } else {
+                    handleNetworkFileOpenEvent();
+                }
             }
 
             @Override
@@ -463,6 +470,11 @@ public class HaikuPlayerImpl implements HaikuPlayer {
                         JOptionPane.ERROR_MESSAGE);
             }
         }
+    }
+
+    @Override
+    public void setNetworkFileOpenRequestHandler(Runnable handler) {
+        networkFileOpenRequestHandler = handler;
     }
 
     public void registerPlayerControlEventListener(PlayerControlEventListener playerControlEventListener) {

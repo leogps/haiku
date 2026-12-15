@@ -61,6 +61,8 @@ public interface HaikuPlayer extends Runnable {
 
     void handleNetworkFileOpenEvent();
 
+    void setNetworkFileOpenRequestHandler(Runnable handler);
+
     void handleGoToEvent();
 
     void handleVolumeIncreasedEvent(int increasedBy);
