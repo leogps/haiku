@@ -27,6 +27,7 @@ public class VideoPlayerFrame extends JFrame {
 
     private final JLabel startTimeLabel = new JLabel("0:00");
     private final JLabel endTimeLabel = new JLabel("0:00");
+    private static final int SEEKBAR_LABEL_BORDER_SPACING = 8;
 
     private JPanel bodyPanel;
     protected JPanel headerPanel;
@@ -72,6 +73,20 @@ public class VideoPlayerFrame extends JFrame {
         videoPanel.setLayout(new BorderLayout());
         videoPanel.add(canvas, BorderLayout.CENTER);
 
+        startTimeLabel.setBorder(
+            BorderFactory.createEmptyBorder(0,
+                SEEKBAR_LABEL_BORDER_SPACING,
+                0,
+                SEEKBAR_LABEL_BORDER_SPACING
+            )
+        );
+        endTimeLabel.setBorder(
+            BorderFactory.createEmptyBorder(0,
+                SEEKBAR_LABEL_BORDER_SPACING,
+                0,
+                SEEKBAR_LABEL_BORDER_SPACING
+            )
+        );
         seekbar.setSnapToTicks(true);
         Dictionary labelTable = new Hashtable();
         labelTable.put(0, startTimeLabel);

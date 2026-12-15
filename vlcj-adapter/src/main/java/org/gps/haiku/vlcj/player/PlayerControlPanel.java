@@ -17,10 +17,25 @@ public class PlayerControlPanel extends JPanel {
 
     private JLabel startTimeLabel;
     private JLabel endTimeLabel;
+    private static final int SEEKBAR_LABEL_BORDER_SPACING = 3;
 
     private void createUIComponents() {
         startTimeLabel = new JLabel("00:00");
         endTimeLabel = new JLabel("00:00");
+        startTimeLabel.setBorder(
+            BorderFactory.createEmptyBorder(0,
+                SEEKBAR_LABEL_BORDER_SPACING,
+                0,
+                SEEKBAR_LABEL_BORDER_SPACING
+            )
+        );
+        endTimeLabel.setBorder(
+            BorderFactory.createEmptyBorder(0,
+                SEEKBAR_LABEL_BORDER_SPACING,
+                0,
+                SEEKBAR_LABEL_BORDER_SPACING
+            )
+        );
 
         Dictionary labelTable = new Hashtable();
         labelTable.put(new Integer(0), startTimeLabel);
