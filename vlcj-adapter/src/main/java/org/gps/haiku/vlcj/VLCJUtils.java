@@ -85,6 +85,6 @@ public class VLCJUtils {
     }
 
     public static String getVlcJVersion() {
-        return "4.7.1";
+        return "4.12.1";
     }
 }
