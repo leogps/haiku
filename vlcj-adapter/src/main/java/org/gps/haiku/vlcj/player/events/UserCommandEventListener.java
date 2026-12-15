@@ -39,6 +39,8 @@ public abstract class UserCommandEventListener {
 
     public abstract void onSeekIncreasedCommand(int increasedBy);
 
+    public abstract void onSeekToPercentCommand(int percent);
+
     public abstract void onToggleSubtitles();
 
     public abstract void onMuteToggleCommand();

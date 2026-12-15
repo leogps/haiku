@@ -5,11 +5,15 @@
   <parent>
     <artifactId>haiku</artifactId>
     <groupId>org.gps.haiku</groupId>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
   </parent>
   <modelVersion>4.0.0</modelVersion>
 
   <artifactId>youtube-dl</artifactId>
+
+  <properties>
+  <skipYtDlpDownload>false</skipYtDlpDownload>
+</properties>
 
   <dependencies>
     <dependency>
@@ -44,6 +48,7 @@
             </goals>
             <configuration>
               <executable>${basedir}/youtube-dl-download${script.extension}</executable>
+              <skip>${skipYtDlpDownload}</skip>
             </configuration>
           </execution>
         </executions>

@@ -54,7 +54,10 @@ public class VLCJVideoPlayer implements VLCJPlayer {
             player = fxPlayerFrame.getPlayer();
         } else {
             player = mediaPlayerFactory.mediaPlayers().newEmbeddedMediaPlayer();
-            ((EmbeddedMediaPlayer)(player)).videoSurface().set(videoSurface);
+            EmbeddedMediaPlayer embeddedMediaPlayer = ((EmbeddedMediaPlayer) player);
+            embeddedMediaPlayer.videoSurface().set(videoSurface);
+            embeddedMediaPlayer.input().enableKeyInputHandling(false);
+            embeddedMediaPlayer.input().enableMouseInputHandling(false);
         }
 
         vFrame.getSeekbar().addChangeListener(

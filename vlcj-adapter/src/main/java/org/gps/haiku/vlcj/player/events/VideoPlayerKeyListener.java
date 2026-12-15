@@ -117,6 +117,26 @@ public class VideoPlayerKeyListener extends PlayerKeyEventListener {
         }
 
         /**
+         * 0-9 => Seek to 0%-90%.
+         */
+        int code = keyEvent.getKeyCode();
+        int digit = -1;
+        if (code >= KeyEvent.VK_0 && code <= KeyEvent.VK_9) {
+            digit = code - KeyEvent.VK_0;
+        } else if (code >= KeyEvent.VK_NUMPAD0 && code <= KeyEvent.VK_NUMPAD9) {
+            digit = code - KeyEvent.VK_NUMPAD0;
+        }
+
+        boolean hasModifier = keyEvent.isControlDown() || keyEvent.isMetaDown()
+                || keyEvent.isAltDown() || keyEvent.isShiftDown();
+
+        if (digit >= 0 && !hasModifier) {
+            for (UserCommandEventListener userCommandEventListener : userCommandEventListenerList) {
+                userCommandEventListener.onSeekToPercentCommand(digit * 10);
+            }
+        }
+
+        /**
          * Left => Skip Reverse by 3sec.
          */
         if (keyEvent.getKeyCode() == KeyEvent.VK_LEFT || keyEvent.getKeyCode() == KeyEvent.VK_KP_LEFT) {

@@ -281,6 +281,12 @@ public class HaikuPlayerImpl implements HaikuPlayer {
             }
 
             @Override
+            public void onSeekToPercentCommand(int percent) {
+                seekToPercent(percent);
+                notifyOnVideoSurface("Seeked to " + percent + "%");
+            }
+
+            @Override
             public void onToggleSubtitles() {
                 if (getPlayer() == VLCJ_VIDEO_PLAYER.getPlayer()) {
                     VLCJVideoPlayer videoPlayer = ((VLCJVideoPlayer) VLCJ_VIDEO_PLAYER);
@@ -305,8 +311,20 @@ public class HaikuPlayerImpl implements HaikuPlayer {
 
             private void addToSeekValue(int value) {
                 // Seeking one seekbar will seek the rest of them.
-                JSlider seekbar = ((VLCJVideoPlayer) VLCJ_VIDEO_PLAYER).getVideoPlayerFrame().getSeekbar();
-                seekbar.setValue(seekbar.getValue() + value);
+                SwingUtilities.invokeLater(() -> {
+                    JSlider seekbar = ((VLCJVideoPlayer) VLCJ_VIDEO_PLAYER).getVideoPlayerFrame().getSeekbar();
+                    seekbar.setValue(seekbar.getValue() + value);
+                });
+            }
+
+            private void seekToPercent(int percent) {
+                LOGGER.debug("seeking to {}%", percent);
+                SwingUtilities.invokeLater(() -> {
+                    JSlider seekbar = ((VLCJVideoPlayer) VLCJ_VIDEO_PLAYER).getVideoPlayerFrame().getSeekbar();
+                    int min = seekbar.getMinimum();
+                    int range = seekbar.getMaximum() - min;
+                    seekbar.setValue(min + Math.round(range * (percent / 100f)));
+                });
             }
 
             @Override

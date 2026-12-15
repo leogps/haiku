@@ -7,7 +7,7 @@
   <groupId>org.gps.haiku</groupId>
   <artifactId>haiku</artifactId>
   <packaging>pom</packaging>
-  <version>1.0.0</version>
+  <version>1.0.1</version>
 
   <properties>
     <http.components.version>5.2.1</http.components.version>

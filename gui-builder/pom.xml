@@ -6,7 +6,7 @@
     <parent>
         <groupId>org.gps.haiku</groupId>
         <artifactId>haiku</artifactId>
-        <version>1.0.0</version>
+        <version>1.0.1</version>
     </parent>
     <description>This module helps IDEA GUI Designer based form compilation.</description>
     <artifactId>gui-builder</artifactId>

@@ -6,7 +6,7 @@
   <parent>
     <artifactId>haiku</artifactId>
     <groupId>org.gps.haiku</groupId>
-    <version>1.0.0</version>
+    <version>1.0.1</version>
   </parent>
 
   <artifactId>macos-utils</artifactId>
