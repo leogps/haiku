@@ -69,9 +69,7 @@ public class Haiku {
     @Getter
     private static boolean vlcjInitSucceeded = false;
 
-    private static HaikuPlayer haikuPlayer;
     private static final List<HaikuPlayer> players = new CopyOnWriteArrayList<>();
-    private static PlayerControlPanel mainPlayerControlPanel;
     private static final AppConfiguration appConfiguration = new AppConfiguration();
 
     private static final DbManager DB_MANAGER = DbManagerImpl.getInstance();
@@ -185,10 +183,8 @@ public class Haiku {
                 uiFrame.setDropTarget(new UIDropTarget() {
                     @Override
                     public void onFilesDroppedEvent(List<File> fileList, DropTargetDropEvent dropTargetDropEvent) {
-                        if (fileList.size() == 1) {
-                            playFile(fileList.get(0), uiFrame);
-                        } else {
-                            getPlayer().playFiles(fileList);
+                        for (File file : fileList) {
+                            playFile(file, uiFrame);
                         }
                     }
 
@@ -212,62 +208,7 @@ public class Haiku {
 
                 // Initializing audio player on the UIFrame.
                 if(isVlcjInitSucceeded()) {
-
-                    splashAnimator.renderSplashFrame(35, "Initializing Media Player...");
-                    try {
-                        haikuPlayer = new HaikuPlayerImpl(uiFrame.getPlayerControlPanel());
-                        haikuPlayer.setNetworkFileOpenRequestHandler(() -> handleNetworkFileOpenRequest(uiFrame));
-                        mainPlayerControlPanel = uiFrame.getPlayerControlPanel();
-                        players.add(haikuPlayer);
-
-                        splashAnimator.renderSplashFrame(40, "Registering Media Player Event Listeners...");
-                        controller.registerPlayerEventListener();
-
-                        haikuPlayer.addMediaPlayerListener(new MediaPlayerEventListener() {
-                            @Override
-                            @SuppressWarnings("rawtypes")
-                            public void playing(HaikuPlayer player, final PlaylistItem currentTrack) {
-                                refreshMainPlaybackState();
-                                uiFrame.getNowPlayingPanel().getTrackNameLabel().setText(currentTrack.getName());
-                                uiFrame.getNowPlayingPanel().getTrackNameLabel().setToolTipText(currentTrack.getName());
-
-                                uiFrame.getNowPlayingPanel().getTrackAlbumNameLabel().setText(currentTrack.getAlbum());
-                                uiFrame.getNowPlayingPanel().getTrackAlbumNameLabel().setToolTipText(currentTrack.getAlbum());
-
-                                uiFrame.getNowPlayingPanel().getTrackArtistNameLabel().setText(currentTrack.getArtist());
-                                uiFrame.getNowPlayingPanel().getTrackArtistNameLabel().setToolTipText(currentTrack.getArtist());
-
-                                new Thread(() -> uiFrame.getFileBrowserTree().attemptToShowInTree(currentTrack.getLocation())).start();
-                            }
-
-                            @Override
-                            public void paused(HaikuPlayer player, String location) {
-                                refreshMainPlaybackState();
-                            }
-
-                            @Override
-                            public void stopped(HaikuPlayer player, String location) {
-                                refreshMainPlaybackState();
-                            }
-
-                            @Override
-                            public void finished(HaikuPlayer player, String location) {
-                                LOGGER.debug("Play finished");
-                                refreshMainPlaybackState();
-
-                            }
-
-                            @Override
-                            public void onPlayProgressed() {
-
-                            }
-                        });
-
-                    } catch(Exception | Error ex) {
-                        vlcjInitSucceeded = false;
-                        LOGGER.error("MediaPlayer Initialization failed.", ex);
-                    }
-
+                    splashAnimator.renderSplashFrame(35, "Initialized vlc(j)...");
                 }
 
                 splashAnimator.renderSplashFrame(50, "Registering UI Event Listeners...");
@@ -298,7 +239,6 @@ public class Haiku {
                 controller.takeControl();
 
                 splashAnimator.renderSplashFrame(95, "Showing UI...");
-                uiFrame.getPlayerControlPanel().setVisible(isVlcjInitSucceeded());
 
                 splashAnimator.renderSplashFrame(100, "Done.");
                 splashAnimator.close();
@@ -365,28 +305,8 @@ public class Haiku {
         return new ConfigPropertyDao(DbManagerImpl.getInstance().getConnection());
     }
 
-    public static HaikuPlayer getPlayer() {
-        return haikuPlayer;
-    }
-
     public static void playFile(File file, Component owner) {
-        if (file == null || haikuPlayer == null) {
-            return;
-        }
-        if (!isVideoFile(file)) {
-            haikuPlayer.play(file);
-            return;
-        }
-        boolean hasCurrentMedia = players.stream().anyMatch(HaikuPlayer::hasCurrentTrack);
-        if (!hasCurrentMedia) {
-            haikuPlayer.play(file);
-            return;
-        }
-        int choice = JOptionPane.showConfirmDialog(owner,
-                "Play this video in a separate window at the same time?",
-                "Play in Separate Window", JOptionPane.YES_NO_OPTION);
-        if (choice != JOptionPane.YES_OPTION) {
-            haikuPlayer.play(file);
+        if (file == null) {
             return;
         }
 
@@ -402,16 +322,13 @@ public class Haiku {
         player.addMediaPlayerListener(new MediaPlayerEventListener() {
             @SuppressWarnings("rawtypes")
             public void playing(HaikuPlayer p, PlaylistItem track) {
-                refreshMainPlaybackState();
             }
             public void paused(HaikuPlayer p, String location) {
-                refreshMainPlaybackState();
+
             }
             public void stopped(HaikuPlayer p, String location) {
-                refreshMainPlaybackState();
             }
             public void finished(HaikuPlayer p, String location) {
-                refreshMainPlaybackState();
             }
             public void onPlayProgressed() { }
         });
@@ -451,21 +368,9 @@ public class Haiku {
         }
         try {
             URL url = new URL(location);
-            boolean hasCurrentMedia = players.stream().anyMatch(HaikuPlayer::hasCurrentTrack);
-            if (!hasCurrentMedia) {
-                haikuPlayer.play(url);
-                return;
-            }
-            int choice = JOptionPane.showConfirmDialog(owner,
-                    "Play this stream in a separate window at the same time?",
-                    "Play in Separate Window", JOptionPane.YES_NO_OPTION);
-            if (choice == JOptionPane.YES_OPTION) {
-                HaikuPlayer player = newHaikuPlayer();
-                players.add(player);
-                player.play(url);
-            } else {
-                haikuPlayer.play(url);
-            }
+            HaikuPlayer player = newHaikuPlayer();
+            players.add(player);
+            player.play(url);
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(owner,
                     "Could not play the network stream. Error details: " + ex.getLocalizedMessage(),
@@ -478,19 +383,5 @@ public class Haiku {
         for (HaikuPlayer player : players) {
             if (anyPlaying) player.pause(); else player.togglePlayback();
         }
-        refreshMainPlaybackState();
-    }
-
-    private static void refreshMainPlaybackState() {
-        if (mainPlayerControlPanel == null) {
-            return;
-        }
-        SwingUtilities.invokeLater(() -> {
-            if (players.stream().anyMatch(HaikuPlayer::isPlaying)) {
-                mainPlayerControlPanel.setPlaying();
-            } else {
-                mainPlayerControlPanel.setPaused();
-            }
-        });
     }
 }

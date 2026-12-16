@@ -25,7 +25,6 @@ import org.gps.haiku.ui.theme.UITheme;
 import org.gps.haiku.ui.theme.UIThemeMenuButtonModel;
 import org.gps.haiku.updater.UpdateResult;
 import org.gps.haiku.vlcj.VLCJUtils;
-import org.gps.haiku.vlcj.player.PlayerControlPanel;
 import org.gps.haiku.vlcj.player.events.PlayerKeyEventListener;
 import org.gps.haiku.vlcj.utils.YoutubeDLUtils;
 import org.gps.haiku.ytdlp.update.YoutubeDLUpdater;
@@ -78,8 +77,6 @@ public class UIFrame extends JFrame {
     private JPanel bottomTopPanel;
     private JPanel tasksPanel;
 
-    private PlayerControlPanel playerControlPanel;
-
     private JTextField searchBox;
     private static final String SEARCH_MSG = "Search selected playlist(s)...";
     boolean disableSearchBoxUpdateEvt = false;
@@ -106,7 +103,7 @@ public class UIFrame extends JFrame {
     private JLabel refreshLabel;
     private JPanel fileBrowserTreePanel;
 
-    private List<UIFrameEventListener> uiFrameEventListenerList = new ArrayList<UIFrameEventListener>();
+    private final List<UIFrameEventListener> uiFrameEventListenerList = new ArrayList<>();
 
     protected static final ResourceBundle RESOURCE_BUNDLE =
             ResourceBundle.getBundle("ui");
@@ -497,7 +494,8 @@ public class UIFrame extends JFrame {
         uiMenuBar.getIncreaseVolumeMenuItem().addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent actionEvent) {
-                Haiku.getPlayer().handleVolumeIncreasedEvent(Constants.DEFAULT_VOLUME_CHANGE);
+                // Master volume control?
+                // Haiku.getPlayer().handleVolumeIncreasedEvent(Constants.DEFAULT_VOLUME_CHANGE);
             }
         });
         uiMenuBar.getIncreaseVolumeMenuItem().setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_UP, KeyEvent.SHIFT_MASK));
@@ -505,12 +503,11 @@ public class UIFrame extends JFrame {
         uiMenuBar.getDecreaseVolumeMenuItem().addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent actionEvent) {
-                Haiku.getPlayer().handleVolumeDecreasedEvent(Constants.DEFAULT_VOLUME_CHANGE);
+                // Master volume control?
+                // Haiku.getPlayer().handleVolumeDecreasedEvent(Constants.DEFAULT_VOLUME_CHANGE);
             }
         });
         uiMenuBar.getDecreaseVolumeMenuItem().setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_DOWN, KeyEvent.SHIFT_MASK));
-
-        uiMenuBar.getGoToMenuItem().addActionListener(actionEvent -> Haiku.getPlayer().handleGoToEvent());
         uiMenuBar.getGoToMenuItem().setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_G, Toolkit.getDefaultToolkit().getMenuShortcutKeyMask()));
 
         uiMenuBar.getVlcMenuItem().addActionListener(actionEvent -> {
@@ -840,10 +837,6 @@ public class UIFrame extends JFrame {
 
     public JPanel getMainUIPanel() {
         return contentPanel;
-    }
-
-    public PlayerControlPanel getPlayerControlPanel() {
-        return playerControlPanel;
     }
 
     public JTable getPlaylistTable() {
