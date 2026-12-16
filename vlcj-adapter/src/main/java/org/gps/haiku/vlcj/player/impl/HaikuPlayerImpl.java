@@ -2,6 +2,7 @@ package org.gps.haiku.vlcj.player.impl;
 
 import jakarta.ws.rs.client.Client;
 import jakarta.ws.rs.core.Response;
+import lombok.Getter;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -34,6 +35,7 @@ import uk.co.caprica.vlcj.player.base.MediaPlayer;
 import uk.co.caprica.vlcj.player.base.MediaPlayerEventAdapter;
 
 import javax.swing.*;
+import java.awt.event.WindowAdapter;
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
@@ -53,6 +55,11 @@ import static org.gps.haiku.utils.Constants.SPACE;
  * Created by leogps on 10/4/14.
  */
 public class HaikuPlayerImpl implements HaikuPlayer {
+
+    private static final AtomicInteger playerIdCounter = new AtomicInteger(0);
+
+    @Getter
+    private final int playerId;
 
     private static final int DISABLE_SUBTITLES = -1;
 
@@ -91,6 +98,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
     /**
      * Now Playing list.
      */
+    @Getter
     private final TraversableLinkedList<PlaylistItem> playlist = new TraversableLinkedList<>() {
         @Override
         public boolean add(PlaylistItem playlistItem) {
@@ -114,6 +122,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
     /**
      * List iterator to traverse left and right in the playlist.
      */
+    @SuppressWarnings("rawtypes")
     private final TraversableLinkedList<PlaylistItem>.ListTraverser<PlaylistItem> listTraverser
             = playlist.getListTraverser();
 
@@ -168,6 +177,8 @@ public class HaikuPlayerImpl implements HaikuPlayer {
     private final AtomicBoolean isTogglingFullscreen = new AtomicBoolean();
 
     public HaikuPlayerImpl(final PlayerControlPanel playerControlPanel) {
+        playerId = playerIdCounter.getAndIncrement();
+
         String[] mediaFactoryArgs = parseMediaFactoryArgs(PropertyManager.getProperty("vlc.media.factory.args"));
         mediaPlayerFactory = new MediaPlayerFactory(mediaFactoryArgs);
         //mediaPlayerFactory.setUserAgent(PropertyManager.getConfigurationMap().get("vlc.user.agent"));
@@ -349,6 +360,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
         VLCJ_VIDEO_PLAYER.attachCommandListener(videoPlayerMouseWheelListener);
 
         addMediaPlayerListener(new MediaPlayerEventListener() {
+            @SuppressWarnings("rawtypes")
             public void playing(HaikuPlayer player, PlaylistItem currentTrack) {
                 LOGGER.info("Playing.");
                 updateStatusCells(true);
@@ -479,6 +491,11 @@ public class HaikuPlayerImpl implements HaikuPlayer {
 
     public void registerPlayerControlEventListener(PlayerControlEventListener playerControlEventListener) {
         VLCJ_AUDIO_PLAYER.registerPlayerControlEventListener(playerControlEventListener);
+        VLCJ_VIDEO_PLAYER.registerPlayerControlEventListener(playerControlEventListener);
+    }
+
+    @Override
+    public void registerVideoPlayerControlEventListener(PlayerControlEventListener playerControlEventListener) {
         VLCJ_VIDEO_PLAYER.registerPlayerControlEventListener(playerControlEventListener);
     }
 
@@ -730,6 +747,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
         }
     }
 
+    @SuppressWarnings("rawtypes")
     private void fallbackToYoutubeDL(final String urlStr, YoutubeVideoRetrievedEventListener... listeners) {
         String youtubeDLExecutable = YoutubeDLUtils.fetchYoutubeDLExecutable();
         String youtubeDLAdditionalArgs = YoutubeDLUtils.fetchAdditionalArgs();
@@ -1082,6 +1100,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
         }
     }
 
+    @SuppressWarnings("rawtypes")
     private void handleExpiredYoutubeVideo() {
         if (!(currentTrack.getModel() instanceof YoutubeVideo)) {
             return;
@@ -1291,10 +1310,6 @@ public class HaikuPlayerImpl implements HaikuPlayer {
         eventListeners.add(listener);
     }
 
-    public TraversableLinkedList<PlaylistItem> getPlaylist() {
-        return playlist;
-    }
-
     public boolean isPlaying() {
         for (MediaPlayer mediaPlayer : getAllPlayers()) {
             if (mediaPlayer.status().isPlaying()) {
@@ -1330,6 +1345,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
         playlist.clear();
     }
 
+    @SuppressWarnings("rawtypes")
     private void addTrack(final PlaylistItem playlistItem) {
         playlist.add(playlistItem);
     }
@@ -1396,14 +1412,8 @@ public class HaikuPlayerImpl implements HaikuPlayer {
         }
 
         private Future<?> init(final MediaPlayer mediaPlayer) {
-            return scheduledExecutorService.scheduleAtFixedRate(new Runnable() {
-
-                public void run() {
-
-                    updateSeekPositions(mediaPlayer, vlcjPlayers);
-
-                }
-            }, 0, 900, TimeUnit.MILLISECONDS); // We update once every slightly < 1sec to see (seek) change for every sec.
+            return scheduledExecutorService.scheduleAtFixedRate(
+                    () -> updateSeekPositions(mediaPlayer, vlcjPlayers), 0, 900, TimeUnit.MILLISECONDS); // We update once every slightly < 1sec to see (seek) change for every sec.
         }
 
         private void shutdown() {
@@ -1434,6 +1444,8 @@ public class HaikuPlayerImpl implements HaikuPlayer {
 
     public void releaseResources() {
         for(MediaPlayer mediaPlayer : getAllPlayers()) {
+            mediaPlayer.media().newMedia();
+            mediaPlayer.controls().stop();
             mediaPlayer.release();
         }
         LOGGER.info("Releasing mediaPlayerFactory...");
@@ -1449,5 +1461,21 @@ public class HaikuPlayerImpl implements HaikuPlayer {
     @Override
     public void toggleNowPlayingList() {
         playlistFrame.setVisible(!playlistFrame.isVisible());
+    }
+
+    @Override
+    public void attachWindowListener(WindowAdapter windowAdapter) {
+        VLCJ_VIDEO_PLAYER.attachWindowListener(windowAdapter);
+    }
+
+    @Override
+    public void dispose() {
+        releaseResources();
+
+        playlistFrame.setVisible(false);
+        playlistFrame.dispose();
+
+        playProgressHandler.shutdown();
+        VLCJ_VIDEO_PLAYER.dispose();
     }
 }

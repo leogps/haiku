@@ -1,11 +1,10 @@
 package org.gps.haiku.vlcj.player;
 
+import lombok.Getter;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import javax.swing.*;
-import javax.swing.event.ChangeEvent;
-import javax.swing.event.ChangeListener;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -22,19 +21,30 @@ public class VideoPlayerFrame extends JFrame {
     private static final Logger LOGGER = LogManager.getLogger(VideoPlayerFrame.class);
 
     protected final Canvas canvas;
+
+    @Getter
     protected BasicPlayerControlPanel basicPlayerControlPanel;
+
+    @Getter
     private JSlider seekbar;
 
+    @Getter
     private final JLabel startTimeLabel = new JLabel("0:00");
+    @Getter
     private final JLabel endTimeLabel = new JLabel("0:00");
     private static final int SEEKBAR_LABEL_BORDER_SPACING = 8;
 
     private JPanel bodyPanel;
     protected JPanel headerPanel;
+
+    @Getter
     private JPanel videoPanel;
+
+    @Getter
     protected JPanel footerPanel;
     private JProgressBar bufferingProgressBar;
 
+    @SuppressWarnings({"rawtypes", "unchecked"})
     public VideoPlayerFrame() {
         super("Video Screen");
 
@@ -101,17 +111,18 @@ public class VideoPlayerFrame extends JFrame {
 
         add(bodyPanel, BorderLayout.CENTER);
 
+        // A player window must be disposed on close so windowClosed listeners
+        // can release the media players owned by this window.
+        setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         setSize(600, 480);
         setVisible(false);
-        bufferingProgressBar.addChangeListener(new ChangeListener() {
-            public void stateChanged(ChangeEvent changeEvent) {
-                if(bufferingProgressBar.getValue() == 100) {
-                    bufferingProgressBar.setString("Buffering complete.");
-                    bufferingProgressBar.setStringPainted(false);
-                } else {
-                    bufferingProgressBar.setStringPainted(true);
-                    bufferingProgressBar.setString("Buffering... " + bufferingProgressBar.getValue() + "%");
-                }
+        bufferingProgressBar.addChangeListener(changeEvent -> {
+            if(bufferingProgressBar.getValue() == 100) {
+                bufferingProgressBar.setString("Buffering complete.");
+                bufferingProgressBar.setStringPainted(false);
+            } else {
+                bufferingProgressBar.setStringPainted(true);
+                bufferingProgressBar.setString("Buffering... " + bufferingProgressBar.getValue() + "%");
             }
         });
     }
@@ -120,36 +131,12 @@ public class VideoPlayerFrame extends JFrame {
         return canvas;
     }
 
-    public JSlider getSeekbar() {
-        return seekbar;
-    }
-
-    public JLabel getStartTimeLabel() {
-        return startTimeLabel;
-    }
-
-    public JLabel getEndTimeLabel() {
-        return endTimeLabel;
-    }
-
     public void updateSeekbar() {
         SwingUtilities.invokeLater(new Runnable() {
             public void run() {
                 getSeekbar().updateUI();
             }
         });
-    }
-
-    public JPanel getVideoPanel() {
-        return videoPanel;
-    }
-
-    public JPanel getFooterPanel() {
-        return footerPanel;
-    }
-
-    public BasicPlayerControlPanel getBasicPlayerControlPanel() {
-        return basicPlayerControlPanel;
     }
 
     public void disableVideo() {

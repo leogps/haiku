@@ -71,6 +71,30 @@ public class Controller {
             }
         });
 
+        // The UIFrame play button controls every stream. The video window's
+        // controls belong to player 0 and should only toggle that player.
+        getPlayer().registerVideoPlayerControlEventListener(new PlayerControlEventListener() {
+            @Override
+            public void playClicked() {
+                getPlayer().togglePlayback();
+            }
+
+            @Override
+            public void forwardClicked() {
+                getPlayer().next();
+            }
+
+            @Override
+            public void previousClicked() {
+                getPlayer().previous();
+            }
+
+            @Override
+            public void nowPlayingListToggled() {
+                getPlayer().toggleNowPlayingList();
+            }
+        });
+
         getPlayer().registerDragAndDropEventListener(new PlayerMediaFilesDroppedEventListener() {
             @Override
             public void onFilesDroppedEvent(List<File> fileList, DropTargetDropEvent dropTargetDropEvent) {

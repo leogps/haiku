@@ -9,9 +9,9 @@ public class SingleQueuedThreadExecutor {
 
     private final int KEEP_ALIVE_TIME = 120; // Timeout after 2 minutes.
     private final int WORK_QUEUE_CAPACITY = 1;
-    private final BlockingQueue<Runnable> workQueue = new ArrayBlockingQueue<Runnable>(WORK_QUEUE_CAPACITY);
+    private final BlockingQueue<Runnable> workQueue = new ArrayBlockingQueue<>(WORK_QUEUE_CAPACITY);
     private final ThreadPoolExecutor threadPoolExecutor = new ThreadPoolExecutor(1, 1, KEEP_ALIVE_TIME, TimeUnit.SECONDS, workQueue);
-    private Future lastThread;
+    private Future<?> lastThread;
     private final ScheduledExecutorService scheduledExecutorService = Executors.newScheduledThreadPool(1);
 
     public void terminateExistingAndInvokeLater(Runnable runnable) {
@@ -19,7 +19,7 @@ public class SingleQueuedThreadExecutor {
         purgeAndEnqueue(runnable);
     }
 
-    private void terminate() {
+    public void terminate() {
         if(lastThread != null && !lastThread.isDone()) {
             lastThread.cancel(true);
         }
@@ -38,5 +38,4 @@ public class SingleQueuedThreadExecutor {
             lastThread = threadPoolExecutor.submit(runnable);
         }
     }
-
 }

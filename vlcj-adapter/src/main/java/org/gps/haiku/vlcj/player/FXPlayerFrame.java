@@ -22,6 +22,8 @@ public interface FXPlayerFrame {
 
     void requestFocus();
 
+    JFrame getJFrame();
+
     JPanel getVideoPanel();
 
     JFXPanel getJFXPanel();
@@ -35,4 +37,6 @@ public interface FXPlayerFrame {
     void setTitle(String title);
 
     void setBufferingValue(float bufferringValue);
+
+    void dispose();
 }

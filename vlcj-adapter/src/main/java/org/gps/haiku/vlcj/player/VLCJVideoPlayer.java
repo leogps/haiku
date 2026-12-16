@@ -1,5 +1,6 @@
 package org.gps.haiku.vlcj.player;
 
+import lombok.Getter;
 import org.gps.haiku.utils.JavaVersionUtils;
 import org.gps.haiku.utils.OSInfo;
 import org.gps.haiku.utils.SingleQueuedThreadExecutor;
@@ -25,13 +26,18 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class VLCJVideoPlayer implements VLCJPlayer {
 
+    @Getter
 	protected MediaPlayer player;
     protected VideoPlayerFrame vFrame;
     protected AtomicBoolean ignoreSeekbarChange = new AtomicBoolean(false);
-    private AtomicBoolean isFullScreen = new AtomicBoolean(false);
+    private final AtomicBoolean isFullScreen = new AtomicBoolean(false);
     protected final MediaPlayerFactory mediaPlayerFactory;
-    protected final List<SeekEventListener> seekEventListenerList = new ArrayList<SeekEventListener>();
+    protected final List<SeekEventListener> seekEventListenerList = new ArrayList<>();
+
+    @Getter
     protected FullscreenVideoPlayerFrame fullscreenFrame = new FullscreenVideoPlayerFrame();
+
+    @Getter
     protected FXPlayerFrame fxPlayerFrame;
     protected final boolean isFXPlayer;
 
@@ -64,6 +70,7 @@ public class VLCJVideoPlayer implements VLCJPlayer {
                 new SeekChangeListener(ignoreSeekbarChange,
                         vFrame.getSeekbar(),
                         seekEventListenerList));
+
         fullscreenFrame.getSeekbar().addChangeListener(
                 new SeekChangeListener(ignoreSeekbarChange,
                         fullscreenFrame.getSeekbar(),
@@ -85,10 +92,6 @@ public class VLCJVideoPlayer implements VLCJPlayer {
         fxPlayerFrame.getFrameCanvas().setDropTarget(dropTarget);
         fxPlayerFrame.getJFXPanel().setDropTarget(dropTarget);
     }
-
-    public MediaPlayer getPlayer() {
-		return player;
-	}
 
     public MediaPlayer getFXPlayer() {
         return getFxPlayerFrame().getPlayer();
@@ -125,7 +128,7 @@ public class VLCJVideoPlayer implements VLCJPlayer {
 
     public void unRegisterSeekEventListener(SeekEventListener seekEventListener) {
         synchronized (seekEventListenerList) {
-            Iterator iterator = seekEventListenerList.iterator();
+            Iterator<SeekEventListener> iterator = seekEventListenerList.iterator();
             while(iterator.hasNext()) {
                 if(seekEventListener == iterator.next()) {
                     iterator.remove();
@@ -192,6 +195,13 @@ public class VLCJVideoPlayer implements VLCJPlayer {
         fxPlayerFrame.getFrameCanvas().addMouseWheelListener(videoPlayerMouseWheelListener);
     }
 
+    @Override
+    public void attachWindowListener(WindowAdapter windowAdapter) {
+        vFrame.addWindowListener(windowAdapter);
+        fullscreenFrame.addWindowListener(windowAdapter);
+        fxPlayerFrame.getJFrame().addWindowListener(windowAdapter);
+    }
+
     public void setPaused() {
         fullscreenFrame.drawPaused();
         vFrame.getBasicPlayerControlPanel().setPaused();
@@ -255,14 +265,6 @@ public class VLCJVideoPlayer implements VLCJPlayer {
         return vFrame;
     }
 
-    public FullscreenVideoPlayerFrame getFullscreenFrame() {
-        return fullscreenFrame;
-    }
-
-    public FXPlayerFrame getFxPlayerFrame() {
-        return fxPlayerFrame;
-    }
-
     public void setTitle(String title) {
         vFrame.setTitle(title);
         fxPlayerFrame.setTitle(title);
@@ -295,13 +297,11 @@ public class VLCJVideoPlayer implements VLCJPlayer {
         embeddedMediaPlayer.overlay().set(overlay);
         embeddedMediaPlayer.overlay().enable(true);
         if(!sticky) {
-            singleQueuedThreadExecutor.terminateExistingAndScheduleForLater(new Runnable() {
-                public void run() {
-                    overlay.setVisible(false);
-                    overlay.dispose();
-                    embeddedMediaPlayer.overlay().set(null);
-                    embeddedMediaPlayer.overlay().enable(false);
-                }
+            singleQueuedThreadExecutor.terminateExistingAndScheduleForLater(() -> {
+                overlay.setVisible(false);
+                overlay.dispose();
+                embeddedMediaPlayer.overlay().set(null);
+                embeddedMediaPlayer.overlay().enable(false);
             }, 3000, TimeUnit.SECONDS);
         }
     }
@@ -336,5 +336,13 @@ public class VLCJVideoPlayer implements VLCJPlayer {
             }
         });
         return transparentWindow;
+    }
+
+    @Override
+    public void dispose() {
+        singleQueuedThreadExecutor.terminate();
+        vFrame.dispose();
+        fullscreenFrame.dispose();
+        fxPlayerFrame.dispose();
     }
 }

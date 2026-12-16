@@ -33,6 +33,8 @@ import org.apache.logging.log4j.Logger;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.dnd.DropTargetDropEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
 import java.net.URL;
@@ -223,6 +225,7 @@ public class Haiku {
 
                         haikuPlayer.addMediaPlayerListener(new MediaPlayerEventListener() {
                             @Override
+                            @SuppressWarnings("rawtypes")
                             public void playing(HaikuPlayer player, final PlaylistItem currentTrack) {
                                 refreshMainPlaybackState();
                                 uiFrame.getNowPlayingPanel().getTrackNameLabel().setText(currentTrack.getName());
@@ -234,12 +237,7 @@ public class Haiku {
                                 uiFrame.getNowPlayingPanel().getTrackArtistNameLabel().setText(currentTrack.getArtist());
                                 uiFrame.getNowPlayingPanel().getTrackArtistNameLabel().setToolTipText(currentTrack.getArtist());
 
-                                new Thread(new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        uiFrame.getFileBrowserTree().attemptToShowInTree(currentTrack.getLocation());
-                                    }
-                                }).start();
+                                new Thread(() -> uiFrame.getFileBrowserTree().attemptToShowInTree(currentTrack.getLocation())).start();
                             }
 
                             @Override
@@ -402,6 +400,7 @@ public class Haiku {
     private static HaikuPlayer newHaikuPlayer() {
         HaikuPlayer player = newHaikuPlayerWithControls();
         player.addMediaPlayerListener(new MediaPlayerEventListener() {
+            @SuppressWarnings("rawtypes")
             public void playing(HaikuPlayer p, PlaylistItem track) {
                 refreshMainPlaybackState();
             }
@@ -422,6 +421,14 @@ public class Haiku {
     private static HaikuPlayer newHaikuPlayerWithControls() {
         PlayerControlPanel controls = new PlayerControlPanel();
         HaikuPlayer player = new HaikuPlayerImpl(controls);
+        player.attachWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                LOGGER.info("Player window closed {}", player.getPlayerId());
+                player.dispose();
+                players.remove(player);
+            }
+        });
         player.registerPlayerControlEventListener(new org.gps.haiku.vlcj.player.events.PlayerControlEventListener() {
             public void playClicked() { player.togglePlayback(); }
             public void forwardClicked() { player.next(); }

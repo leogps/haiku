@@ -7,8 +7,6 @@ import org.gps.haiku.vlcj.player.VideoPlayerFrame;
 import javafx.application.Platform;
 import javafx.beans.property.FloatProperty;
 import javafx.beans.property.SimpleFloatProperty;
-import javafx.beans.value.ChangeListener;
-import javafx.beans.value.ObservableValue;
 import javafx.embed.swing.JFXPanel;
 import javafx.event.Event;
 import javafx.event.EventHandler;
@@ -57,8 +55,9 @@ public class FXPlayerFrameImpl extends VideoPlayerFrame implements FXPlayerFrame
 
     private FloatProperty videoSourceRatioProperty;
 
-    private JFXPanel fxPanel;
+    private final JFXPanel fxPanel;
 
+    @SuppressWarnings("rawtypes")
     private static Future future;
     private final ScheduledExecutorService scheduledExecutorService = Executors.newSingleThreadScheduledExecutor();
     private static final int AUTO_HIDE_HEADER_FOOTER_TIME = 5;
@@ -119,30 +118,19 @@ public class FXPlayerFrameImpl extends VideoPlayerFrame implements FXPlayerFrame
 
         videoImageView.fitWidthProperty().bind(root.widthProperty());
         videoImageView.fitHeightProperty().bind(root.heightProperty());
-        root.widthProperty().addListener(new ChangeListener<Number>() {
-            @Override
-            public void changed(ObservableValue<? extends Number> observable, Number oldValue, Number newValue) {
-                // If you need to know about resizes
-            }
+        root.widthProperty().addListener((observable, oldValue, newValue) -> {
+            // If you need to know about resizes
         });
 
-        root.heightProperty().addListener(new ChangeListener<Number>() {
-            @Override
-            public void changed(ObservableValue<? extends Number> observable, Number oldValue, Number newValue) {
-                // If you need to know about resizes
-            }
+        root.heightProperty().addListener((observable, oldValue, newValue) -> {
+            // If you need to know about resizes
         });
         root.setCenter(videoImageView);
 
         Scene scene = new Scene(root, -1, -1);
         scene.setFill(javafx.scene.paint.Color.BLACK);
 
-        EventHandler handler = new EventHandler<Event>() {
-            @Override
-            public void handle(Event event) {
-                handleUserAttentionRequest();
-            }
-        };
+        EventHandler<Event> handler = event -> handleUserAttentionRequest();
         root.addEventFilter(MouseEvent.MOUSE_MOVED, handler);
         root.addEventFilter(MouseEvent.MOUSE_CLICKED, handler);
         root.addEventFilter(MouseEvent.MOUSE_DRAGGED, handler);
@@ -379,8 +367,18 @@ public class FXPlayerFrameImpl extends VideoPlayerFrame implements FXPlayerFrame
     }
 
     @Override
+    public JFrame getJFrame() {
+        return this;
+    }
+
+    @Override
     public JFXPanel getJFXPanel() {
         return fxPanel;
     }
 
+    @Override
+    public void dispose() {
+        cancelAutoHideLaterTask();
+        super.dispose();
+    }
 }

@@ -10,8 +10,6 @@ import javax.swing.tree.DefaultTreeCellRenderer;
 import javax.swing.tree.DefaultTreeModel;
 import javax.swing.tree.TreePath;
 import java.awt.*;
-import java.awt.event.AdjustmentEvent;
-import java.awt.event.AdjustmentListener;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
@@ -164,14 +162,11 @@ public class FileBrowserTree extends JPanel {
         public void expandPathAsync(final TreePath treePath, final JFileTreeNodeExpansionProcessor... nodeExpansionProcessors) {
             final JTree thisTree = this;
 
-            singleQueuedThreadExecutor.terminateExistingAndInvokeLater(new Runnable() {
-
-                public void run() {
-                    thisTree.expandPath(treePath);
-                    if (nodeExpansionProcessors != null && nodeExpansionProcessors.length > 0) {
-                        for (JFileTreeNodeExpansionProcessor nodeExpansionProcessor : nodeExpansionProcessors) {
-                            nodeExpansionProcessor.onNodeExpansion();
-                        }
+            singleQueuedThreadExecutor.terminateExistingAndInvokeLater(() -> {
+                thisTree.expandPath(treePath);
+                if (nodeExpansionProcessors != null && nodeExpansionProcessors.length > 0) {
+                    for (JFileTreeNodeExpansionProcessor nodeExpansionProcessor : nodeExpansionProcessors) {
+                        nodeExpansionProcessor.onNodeExpansion();
                     }
                 }
             });
@@ -384,7 +379,7 @@ public class FileBrowserTree extends JPanel {
         }
 
         @Override
-        public String getCanonicalPath() throws IOException {
+        public String getCanonicalPath() {
             return name;
         }
 

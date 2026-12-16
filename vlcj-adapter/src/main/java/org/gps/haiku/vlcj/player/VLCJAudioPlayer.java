@@ -6,6 +6,7 @@ import uk.co.caprica.vlcj.player.base.MediaPlayer;
 import uk.co.caprica.vlcj.player.embedded.EmbeddedMediaPlayer;
 
 import java.awt.dnd.DropTarget;
+import java.awt.event.WindowAdapter;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -13,11 +14,11 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class VLCJAudioPlayer implements VLCJPlayer {
 
-	private EmbeddedMediaPlayer player;
-    private PlayerControlPanel playerControlPanel;
-    private AtomicBoolean ignoreSeekbarChange = new AtomicBoolean(false);
+	private final EmbeddedMediaPlayer player;
+    private final PlayerControlPanel playerControlPanel;
+    private final AtomicBoolean ignoreSeekbarChange = new AtomicBoolean(false);
 
-    private final List<SeekEventListener> seekEventListenerList = new ArrayList<SeekEventListener>();
+    private final List<SeekEventListener> seekEventListenerList = new ArrayList<>();
 
 	public VLCJAudioPlayer(MediaPlayerFactory mediaPlayerFactory, final PlayerControlPanel playerControlPanel) {
 		player = mediaPlayerFactory.mediaPlayers().newEmbeddedMediaPlayer();
@@ -47,7 +48,7 @@ public class VLCJAudioPlayer implements VLCJPlayer {
 
     public void unRegisterSeekEventListener(SeekEventListener seekEventListener) {
         synchronized (seekEventListenerList) {
-            Iterator iterator = seekEventListenerList.iterator();
+            Iterator<SeekEventListener> iterator = seekEventListenerList.iterator();
             while(iterator.hasNext()) {
                 if(seekEventListener == iterator.next()) {
                     iterator.remove();
@@ -73,7 +74,6 @@ public class VLCJAudioPlayer implements VLCJPlayer {
     }
 
     public void attachCommandListener(VideoPlayerKeyListener videoPlayerKeyListener) {
-        //TODO: Should we?
     }
 
     public void attachCommandListener(VideoPlayerMouseAdapter videoPlayerMouseAdapter) {
@@ -81,6 +81,11 @@ public class VLCJAudioPlayer implements VLCJPlayer {
     }
 
     public void attachCommandListener(VideoPlayerMouseWheelListener videoPlayerMouseWheelListener) {
+
+    }
+
+    @Override
+    public void attachWindowListener(WindowAdapter windowAdapter) {
 
     }
 
@@ -97,7 +102,7 @@ public class VLCJAudioPlayer implements VLCJPlayer {
     }
 
     public void setBufferingValue(float bufferingValue) {
-        //TODO: Use Buffering Value.
+        // NOOP
     }
 
     public void exitFullscreen() {
@@ -108,4 +113,11 @@ public class VLCJAudioPlayer implements VLCJPlayer {
         // NOOP
     }
 
+    @Override
+    public void dispose() {
+        ignoreSeekbarChange.set(true);
+        for (SeekEventListener seekEventListener : seekEventListenerList) {
+            unRegisterSeekEventListener(seekEventListener);
+        }
+    }
 }

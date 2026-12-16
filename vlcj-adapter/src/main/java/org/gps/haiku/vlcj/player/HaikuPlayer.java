@@ -1,17 +1,18 @@
 package org.gps.haiku.vlcj.player;
 
-import org.gps.haiku.vlcj.player.events.MediaPlayerEventListener;
+import org.gps.haiku.vlcj.player.events.*;
 import org.gps.haiku.vlcj.player.impl.TraversableLinkedList;
-import org.gps.haiku.vlcj.player.events.PlayerControlEventListener;
-import org.gps.haiku.vlcj.player.events.PlayerMediaFilesDroppedEventListener;
 import org.gps.haiku.vlcj.player.playlist.PlaylistItem;
 
+import java.awt.event.WindowAdapter;
 import java.io.File;
 import java.net.URL;
 import java.util.List;
 import javax.swing.JPanel;
 
 public interface HaikuPlayer extends Runnable {
+
+    int getPlayerId();
 
     void play();
 
@@ -43,6 +44,7 @@ public interface HaikuPlayer extends Runnable {
 
     String getNowPlayingUrl();
 
+    @SuppressWarnings("rawtypes")
     TraversableLinkedList<PlaylistItem> getPlaylist();
 
     boolean isPlaying();
@@ -71,6 +73,8 @@ public interface HaikuPlayer extends Runnable {
 
     void registerPlayerControlEventListener(PlayerControlEventListener playerControlEventListener);
 
+    void registerVideoPlayerControlEventListener(PlayerControlEventListener playerControlEventListener);
+
     boolean isCurrentTrack(long trackId);
 
     void releaseResources();
@@ -78,4 +82,8 @@ public interface HaikuPlayer extends Runnable {
     void registerDragAndDropEventListener(PlayerMediaFilesDroppedEventListener playerMediaFilesDroppedEventListener);
 
     void toggleNowPlayingList();
+
+    void attachWindowListener(WindowAdapter windowAdapter);
+
+    void dispose();
 }
