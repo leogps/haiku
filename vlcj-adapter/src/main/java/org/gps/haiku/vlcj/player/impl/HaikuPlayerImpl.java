@@ -247,13 +247,16 @@ public class HaikuPlayerImpl implements HaikuPlayer {
 
             @Override
             public void onExitFullscreenCommand() {
-                float currentMediaPosition = getPlayer().status().position();
                 if (getPlayer() == VLCJ_VIDEO_PLAYER.getPlayer()) {
                     VLCJVideoPlayer videoPlayer = ((VLCJVideoPlayer) VLCJ_VIDEO_PLAYER);
                     if (videoPlayer.isFullscreen()) {
+                        float currentMediaPosition = isUsingFxPlayer()
+                                ? 0 : getCurrentPlayer().status().position();
                         videoPlayer.toggleFullScreen();
-                        isTogglingFullscreen.set(true);
-                        playFrom(currentMediaPosition);
+                        if (!isUsingFxPlayer()) {
+                            isTogglingFullscreen.set(true);
+                            playFrom(currentMediaPosition);
+                        }
                     }
                 }
             }
@@ -461,13 +464,20 @@ public class HaikuPlayerImpl implements HaikuPlayer {
     }
 
     private void handleFullScreenToggle() {
-        float currentMediaPosition = getPlayer().status().position();
         if(getPlayer() == VLCJ_VIDEO_PLAYER.getPlayer()) {
             LOGGER.debug("Fullscreen toggle requested.");
+            float currentMediaPosition = isUsingFxPlayer()
+                    ? 0 : getCurrentPlayer().status().position();
             ((VLCJVideoPlayer) VLCJ_VIDEO_PLAYER).toggleFullScreen();
-            isTogglingFullscreen.set(true);
-            playFrom(currentMediaPosition);
+            if (!isUsingFxPlayer()) {
+                isTogglingFullscreen.set(true);
+                playFrom(currentMediaPosition);
+            }
         }
+    }
+
+    private boolean isUsingFxPlayer() {
+        return OSInfo.isOSMac() && JavaVersionUtils.isGreaterThan6();
     }
 
     public void handleNetworkFileOpenEvent() {
