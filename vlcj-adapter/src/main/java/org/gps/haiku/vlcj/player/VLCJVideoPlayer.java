@@ -48,7 +48,7 @@ public class VLCJVideoPlayer implements VLCJPlayer {
     public VLCJVideoPlayer(MediaPlayerFactory mediaPlayerFactory) {
         this.mediaPlayerFactory = mediaPlayerFactory;
         fxPlayerFrame = new FXPlayerFrameImpl();
-        isFXPlayer = JavaVersionUtils.isGreaterThan6() && OSInfo.isOSMac();
+        isFXPlayer = OSInfo.isOSMac() && JavaVersionUtils.isGreaterThan6();
         init();
 	}
 
@@ -56,7 +56,7 @@ public class VLCJVideoPlayer implements VLCJPlayer {
 
         vFrame = new VideoPlayerFrame();
         ComponentVideoSurface videoSurface = mediaPlayerFactory.videoSurfaces().newVideoSurface(vFrame.getFrameCanvas());
-        if(JavaVersionUtils.isGreaterThan6() && OSInfo.isOSMac()) {
+        if(OSInfo.isOSMac() && JavaVersionUtils.isGreaterThan6()) {
             player = fxPlayerFrame.getPlayer();
         } else {
             player = mediaPlayerFactory.mediaPlayers().newEmbeddedMediaPlayer();
@@ -245,6 +245,8 @@ public class VLCJVideoPlayer implements VLCJPlayer {
                 fullscreenFrame.disableVideo();
                 vFrame.enableVideo(vFrame.getFrameCanvas());
             }
+        } else {
+            fxPlayerFrame.toggleFullscreen();
         }
 
         if(player instanceof EmbeddedMediaPlayer) {

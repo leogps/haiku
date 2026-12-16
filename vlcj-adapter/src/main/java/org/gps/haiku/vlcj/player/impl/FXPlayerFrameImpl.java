@@ -38,6 +38,12 @@ import java.util.concurrent.TimeUnit;
  */
 public class FXPlayerFrameImpl extends VideoPlayerFrame implements FXPlayerFrame {
 
+    static {
+        if(OSInfo.isOSMac() && JavaVersionUtils.isGreaterThan6()) {
+            Platform.setImplicitExit(false);
+        }
+    }
+
     private static final Logger LOGGER = LogManager.getLogger(FXPlayerFrameImpl.class);
 
     private final MediaPlayerFactory mediaPlayerFactory;
@@ -214,7 +220,8 @@ public class FXPlayerFrameImpl extends VideoPlayerFrame implements FXPlayerFrame
         reinitAutoHideLater();
     }
 
-    private void setFullScreen() {
+    @Override
+    public void toggleFullscreen() {
         Window window;
         if (this instanceof RootPaneContainer) {
             window = this;
@@ -227,8 +234,9 @@ public class FXPlayerFrameImpl extends VideoPlayerFrame implements FXPlayerFrame
         requestOSXFullscreen(window);
     }
 
-    public static void enableOSXFullscreen(Window window) {
+    public void enableOSXFullscreen(Window window) {
         try {
+            getRootPane().putClientProperty("apple.awt.fullscreenable", true);
             Class util = Class.forName("com.apple.eawt.FullScreenUtilities");
             Class params[] = new Class[]{Window.class, Boolean.TYPE};
             Method method = util.getMethod("setWindowCanFullScreen", params);
@@ -238,20 +246,18 @@ public class FXPlayerFrameImpl extends VideoPlayerFrame implements FXPlayerFrame
         }
     }
 
-    public static void requestOSXFullscreen(Window window) {
+    public void requestOSXFullscreen(Window window) {
         try {
-            if (OSInfo.isOSMac() && !JavaVersionUtils.isGreaterThan6()) {
-                enableOSXFullscreen(window);
+            enableOSXFullscreen(window);
 
-                Class appClass = Class.forName("com.apple.eawt.Application");
-                Class params[] = new Class[]{};
+            Class appClass = Class.forName("com.apple.eawt.Application");
+            Class params[] = new Class[]{};
 
-                Method getApplication = appClass.getMethod("getApplication", params);
-                Object application = getApplication.invoke(appClass);
-                Method requestToggleFulLScreen = application.getClass().getMethod("requestToggleFullScreen", Window.class);
+            Method getApplication = appClass.getMethod("getApplication", params);
+            Object application = getApplication.invoke(appClass);
+            Method requestToggleFulLScreen = application.getClass().getMethod("requestToggleFullScreen", Window.class);
 
-                requestToggleFulLScreen.invoke(application, window);
-            }
+            requestToggleFulLScreen.invoke(application, this);
         } catch (Exception ex) {
             LOGGER.error(ex.getMessage(), ex);
         }

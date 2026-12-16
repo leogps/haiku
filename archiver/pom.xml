@@ -263,6 +263,9 @@
                     <!-- java-options: mac-app-properties -->
                     <argument>--java-options</argument>
                     <argument>-Dhaiku.mac.properties.file=$APPDIR/config/mac-app.properties</argument>
+                    <!-- java-options: allow reflective access to Apple's macOS fullscreen API -->
+                    <argument>--java-options</argument>
+                    <argument>--add-exports=java.desktop/com.apple.eawt=ALL-UNNAMED</argument>
                     <!-- java-options: enable-antialiasing -->
                     <argument>--java-options</argument>
                     <argument>-Dapple.awt.antialiasing=true</argument>

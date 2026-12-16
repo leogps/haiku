@@ -47,6 +47,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
+import java.util.stream.Collectors;
 
 import static org.gps.haiku.utils.Constants.EMPTY;
 import static org.gps.haiku.utils.Constants.SPACE;
@@ -1035,7 +1036,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
 
                 resetSeekbar();
 
-                if(currentTrack.isMovie() && JavaVersionUtils.isGreaterThan6() && OSInfo.isOSMac()) {
+                if(currentTrack.isMovie() && OSInfo.isOSMac() && JavaVersionUtils.isGreaterThan6()) {
 
                     VLCJVideoPlayer videoPlayer = ((VLCJVideoPlayer) VLCJ_VIDEO_PLAYER);
                     videoPlayer.setTitle(this.currentTrack.getName());
@@ -1365,7 +1366,7 @@ public class HaikuPlayerImpl implements HaikuPlayer {
      */
     public MediaPlayer getCurrentPlayer() {
         if(currentTrack != null && currentTrack.isMovie()) {
-            if(JavaVersionUtils.isGreaterThan6() && OSInfo.isOSMac()) {
+            if(OSInfo.isOSMac() && JavaVersionUtils.isGreaterThan6()) {
                 return ((VLCJVideoPlayer) VLCJ_VIDEO_PLAYER).getFXPlayer();
             }
             return VLCJ_VIDEO_PLAYER.getPlayer();
@@ -1443,7 +1444,10 @@ public class HaikuPlayerImpl implements HaikuPlayer {
     }
 
     public void releaseResources() {
-        for(MediaPlayer mediaPlayer : getAllPlayers()) {
+        LOGGER.info("Releasing resources... {}", getAllPlayers().size());
+        for (MediaPlayer mediaPlayer: getAllPlayers()
+                .stream()
+                .distinct().collect(Collectors.toList())) {
             mediaPlayer.media().newMedia();
             mediaPlayer.controls().stop();
             mediaPlayer.release();

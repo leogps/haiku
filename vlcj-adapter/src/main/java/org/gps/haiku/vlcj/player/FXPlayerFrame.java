@@ -36,6 +36,8 @@ public interface FXPlayerFrame {
 
     void setTitle(String title);
 
+    void toggleFullscreen();
+
     void setBufferingValue(float bufferringValue);
 
     void dispose();
